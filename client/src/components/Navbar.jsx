@@ -1,11 +1,11 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
+import { getVectorAvatar } from '../utils/avatar';
 
 export default function Navbar() {
-  const { activeTab, setActiveTab, user, reliability, openLedgerModal } = useStore();
+  const { activeTab, setActiveTab, user, reliability, openLedgerModal, openAuthModal, logout } = useStore();
 
-  const score = reliability ? reliability.score : (user?.reliability?.score ?? 88);
-  const minThreshold = Math.max(0, score - 10);
+  const score = reliability ? reliability.score : (user?.reliability?.score ?? 70);
 
   const getTier = (s) => {
     if (s >= 95) return { name: 'Diamond', class: 'tier-diamond' };
@@ -17,93 +17,115 @@ export default function Navbar() {
   const tier = getTier(score);
 
   return (
-    <nav className="border-b border-white/10 bg-slate-900/60 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-40">
-      <div className="flex items-center gap-8">
-        <div
-          className="flex items-center gap-3 cursor-pointer"
-          onClick={() => setActiveTab('dashboard')}
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/30">
-            <i className="fa-solid fa-graduation-cap text-xl text-white"></i>
-          </div>
-          <div>
-            <span className="font-display font-extrabold text-2xl tracking-tight bg-gradient-to-r from-blue-400 via-indigo-300 to-white bg-clip-text text-transparent">
-              StudySync
-            </span>
-            <span className="block text-[10px] text-cyan-400 font-semibold tracking-wider uppercase">
-              Multi-Factor Buddy Finder
-            </span>
-          </div>
-        </div>
-
-        {/* Clean Streamlined Navigation Links */}
-        <div className="hidden md:flex items-center gap-2">
-          <button
+    <nav className="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40 px-4 sm:px-8 py-3.5 shadow-md">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+        {/* Brand */}
+        <div className="flex items-center gap-6">
+          <div
+            className="flex items-center gap-3 cursor-pointer select-none"
             onClick={() => setActiveTab('dashboard')}
-            className={`px-3.5 py-2 rounded-lg font-semibold text-sm transition flex items-center gap-2 ${
-              activeTab === 'dashboard'
-                ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
-                : 'text-slate-300 hover:bg-white/5 hover:text-white'
-            }`}
           >
-            <i className="fa-solid fa-compass"></i> Dashboard & Matches
-          </button>
+            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <i className="fa-solid fa-graduation-cap text-lg"></i>
+            </div>
+            <div>
+              <span className="font-extrabold text-xl tracking-tight text-white block leading-none">
+                StudySync
+              </span>
+              <span className="text-[10px] text-indigo-300 font-semibold tracking-wider uppercase">
+                Peer Accountability
+              </span>
+            </div>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('quiz')}
-            className={`px-3.5 py-2 rounded-lg font-semibold text-sm transition flex items-center gap-2 ${
-              activeTab === 'quiz'
-                ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
-                : 'text-slate-300 hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            <i className="fa-solid fa-sliders"></i> Study Persona Quiz
-          </button>
+          {/* Navigation Links with High Contrast */}
+          <div className="hidden md:flex items-center gap-2">
+            <button
+              onClick={() => setActiveTab('dashboard')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 ${
+                activeTab === 'dashboard'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <i className="fa-solid fa-compass"></i> Find Buddies
+            </button>
 
-          <button
-            onClick={() => setActiveTab('collab')}
-            className={`px-3.5 py-2 rounded-lg font-semibold text-sm transition flex items-center gap-2 ${
-              activeTab === 'collab'
-                ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
-                : 'text-slate-300 hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            <i className="fa-solid fa-people-roof"></i> Collaboration Room
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-          </button>
-        </div>
-      </div>
+            <button
+              onClick={() => setActiveTab('collab')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 ${
+                activeTab === 'collab'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <i className="fa-solid fa-comments"></i> Study Room & Chat
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            </button>
 
-      {/* User Profile Strip & Tier Indicator */}
-      <div className="flex items-center gap-3">
-        <div className="hidden sm:flex flex-col text-right">
-          <span className="font-bold text-sm text-slate-100">
-            {user?.name || 'Alex Johnson'}
-          </span>
-          <div className="flex items-center gap-1.5 justify-end">
-            <span className={`tier-badge ${tier.class}`}>
-              <i className="fa-solid fa-medal"></i> {tier.name} Tier
-            </span>
-            <span className="text-[11px] text-slate-400 font-mono">
-              (Min: {minThreshold})
-            </span>
+            <button
+              onClick={() => setActiveTab('quiz')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 ${
+                activeTab === 'quiz'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <i className="fa-solid fa-user-gear"></i> Profile & Habits
+            </button>
           </div>
         </div>
-        <img
-          src={
-            user?.avatar ||
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
-          }
-          alt="Avatar"
-          className="w-10 h-10 rounded-full border-2 border-amber-400 shadow-md object-cover"
-        />
-        <button
-          onClick={openLedgerModal}
-          className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center border border-white/10 text-slate-300 transition"
-          title="View Reliability Point History"
-        >
-          <i className="fa-solid fa-chart-line text-sm"></i>
-        </button>
+
+        {/* User Status / Auth */}
+        <div className="flex items-center gap-3">
+          {user ? (
+            <>
+              <div className="hidden sm:flex flex-col text-right">
+                <span className="font-bold text-xs text-white">
+                  {user.name}
+                </span>
+                <div className="flex items-center gap-1.5 justify-end mt-0.5">
+                  <span className={`tier-badge ${tier.class}`}>
+                    <i className="fa-solid fa-medal"></i> {tier.name}
+                  </span>
+                  <span className="text-[11px] text-slate-300 font-mono">
+                    ({score} pts)
+                  </span>
+                </div>
+              </div>
+
+              <img
+                src={getVectorAvatar(user.name, user.avatar)}
+                alt={user.name || 'User Avatar'}
+                className="w-9 h-9 rounded-full border-2 border-indigo-400 bg-white object-cover"
+              />
+
+              <button
+                onClick={openLedgerModal}
+                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center border border-slate-700 text-slate-300 transition"
+                title="View Reliability Point Ledger"
+              >
+                <i className="fa-solid fa-chart-line text-xs"></i>
+              </button>
+
+              <button
+                onClick={logout}
+                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-900/60 hover:text-rose-300 flex items-center justify-center border border-slate-700 text-slate-400 transition"
+                title="Log Out"
+              >
+                <i className="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={openAuthModal}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-xl text-xs transition shadow-sm flex items-center gap-1.5"
+            >
+              <i className="fa-solid fa-arrow-right-to-bracket"></i>
+              <span>Sign In / Register</span>
+            </button>
+          )}
+        </div>
       </div>
     </nav>
   );

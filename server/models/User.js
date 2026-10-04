@@ -32,7 +32,7 @@ const UserSchema = new mongoose.Schema(
     },
     avatar: {
       type: String,
-      default: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+      default: 'https://api.dicebear.com/7.x/avataaars/svg?seed=student&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf'
     },
     // Persona Profile Attributes
     subject: {
@@ -40,6 +40,10 @@ const UserSchema = new mongoose.Schema(
       required: true,
       default: 'Data Structures',
       index: true
+    },
+    subjects: {
+      type: [String],
+      default: ['Data Structures', 'Machine Learning', 'Algorithms']
     },
     goal: {
       type: String,

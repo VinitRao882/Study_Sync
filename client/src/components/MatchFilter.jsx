@@ -11,7 +11,7 @@ export default function MatchFilter() {
     setQuarantineFilter
   } = useStore();
 
-  const score = reliability?.score || user?.reliability?.score || 88;
+  const score = reliability?.score || user?.reliability?.score || 70;
   const minThreshold = Math.max(0, score - 10);
 
   const subjects = [
@@ -19,60 +19,58 @@ export default function MatchFilter() {
     { label: 'Data Structures', val: 'Data Structures' },
     { label: 'Machine Learning', val: 'Machine Learning' },
     { label: 'Calculus III', val: 'Calculus III' },
-    { label: 'Organic Chem', val: 'Organic Chemistry' }
+    { label: 'Organic Chemistry', val: 'Organic Chemistry' }
   ];
 
   return (
-    <div className="glass-panel p-6 border-l-4 border-l-blue-500">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">
-              Compatibility Engine
+            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded">
+              Weighted Match Engine
             </span>
-            <span className="text-xs text-slate-400 font-mono">Weighted Scoring Vector</span>
+            <span className="text-xs text-slate-400">40% Schedule • 40% Goals • 20% Style</span>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">Recommended Study Partners</h2>
-          <p className="text-xs text-slate-300 mt-1">
-            Pairs students on <strong className="text-blue-400">Schedule Overlap (40%)</strong>, strict{' '}
-            <strong className="text-emerald-400">Goal Alignment (40%)</strong>, and{' '}
-            <strong className="text-amber-400">Study Style (20%)</strong>.
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">Study Buddy Recommendations</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Peer recommendations computed from your active subject, schedule grid, and study style.
           </p>
         </div>
 
-        {/* Anti-Ghosting Quarantine Enforcement Switch */}
-        <div className="flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2.5 rounded-xl">
+        {/* Anti-Ghosting Quarantine Switch */}
+        <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl self-start md:self-auto">
           <div className="text-left">
-            <label className="font-bold text-xs text-slate-200 block cursor-pointer">
+            <label className="font-semibold text-xs text-slate-800 block cursor-pointer">
               Anti-Ghosting Filter
             </label>
-            <span className="text-[10px] text-slate-400">
-              Hide Flakes (&lt; <span>{minThreshold}</span>)
+            <span className="text-[11px] text-slate-500">
+              Hide scores &lt; <span className="font-mono font-bold text-indigo-600">{minThreshold}</span>
             </span>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
+          <label className="relative inline-flex items-center cursor-pointer ml-2">
             <input
               type="checkbox"
               checked={quarantineFilterActive}
               onChange={(e) => setQuarantineFilter(e.target.checked)}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+            <div className="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
           </label>
         </div>
       </div>
 
-      {/* Subject Filters */}
-      <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-white/5">
-        <span className="text-xs text-slate-400 font-semibold mr-1">Subject Filter:</span>
+      {/* Subject Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-slate-100">
+        <span className="text-xs text-slate-500 font-medium mr-1">Subject:</span>
         {subjects.map((sub) => (
           <button
             key={sub.val}
             onClick={() => setSubjectFilter(sub.val)}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
               selectedSubjectFilter === sub.val
-                ? 'bg-blue-600 text-white'
-                : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
             }`}
           >
             {sub.label}

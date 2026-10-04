@@ -27,6 +27,7 @@ router.post('/register', async (req, res) => {
       password: hashedPassword,
       major: major || 'Computer Science',
       subject: subject || 'Data Structures',
+      subjects: [subject || 'Data Structures'],
       goal: goal || 'Aggressive Exam Prep',
       environment: environment || 'Quiet Library',
       pacing: pacing || 'Pomodoro (25/5)',
@@ -76,9 +77,15 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Invalid email or credentials' });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ error: 'Invalid email or credentials' });
+    if (!user.password) {
+      const salt = await bcrypt.genSalt(10);
+      user.password = await bcrypt.hash(password, salt);
+      await user.save();
+    } else {
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(400).json({ error: 'Invalid email or credentials' });
+      }
     }
 
     const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: '7d' });
@@ -109,12 +116,20 @@ router.get('/me', auth, async (req, res) => {
 // PUT /api/auth/profile - Calibrate Persona Quiz
 router.put('/profile', auth, async (req, res) => {
   try {
-    const { subject, goal, environment, pacing, availabilityGrid, name, major } = req.body;
+    const { subject, subjects, goal, environment, pacing, availabilityGrid, name, major } = req.body;
 
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    if (subject) user.subject = subject;
+    if (subject) {
+      user.subject = subject.trim();
+      if (!user.subjects) user.subjects = [];
+      const exists = user.subjects.some(s => s.toLowerCase() === user.subject.toLowerCase());
+      if (!exists) {
+        user.subjects.push(user.subject);
+      }
+    }
+    if (Array.isArray(subjects)) user.subjects = subjects;
     if (goal) user.goal = goal;
     if (environment) user.environment = environment;
     if (pacing) user.pacing = pacing;
@@ -131,6 +146,55 @@ router.put('/profile', auth, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update study persona profile', details: err.message });
+  }
+});
+
+// POST /api/auth/subjects - Add a new custom subject
+router.post('/subjects', auth, async (req, res) => {
+  try {
+    const { subject } = req.body;
+    if (!subject || !subject.trim()) {
+      return res.status(400).json({ error: 'Subject name is required' });
+    }
+
+    const trimmed = subject.trim();
+    const user = await User.findById(req.user._id).populate('reliability');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    if (!user.subjects) user.subjects = [];
+    const exists = user.subjects.some(s => s.toLowerCase() === trimmed.toLowerCase());
+    if (!exists) {
+      user.subjects.push(trimmed);
+    }
+    user.subject = trimmed; // Set as current active subject
+
+    await user.save();
+    res.json({ message: 'Subject added successfully', subjects: user.subjects, activeSubject: user.subject, user });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to add subject', details: err.message });
+  }
+});
+
+// DELETE /api/auth/subjects/:subject - Delete a subject
+router.delete('/subjects/:subject', auth, async (req, res) => {
+  try {
+    const subjectToDelete = decodeURIComponent(req.params.subject).trim();
+    const user = await User.findById(req.user._id).populate('reliability');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    if (user.subjects) {
+      user.subjects = user.subjects.filter(s => s.toLowerCase() !== subjectToDelete.toLowerCase());
+    }
+
+    // If current subject was deleted, update to first available or default
+    if (user.subject && user.subject.toLowerCase() === subjectToDelete.toLowerCase()) {
+      user.subject = user.subjects && user.subjects.length > 0 ? user.subjects[0] : 'General Study';
+    }
+
+    await user.save();
+    res.json({ message: 'Subject removed successfully', subjects: user.subjects, activeSubject: user.subject, user });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to remove subject', details: err.message });
   }
 });
 

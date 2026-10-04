@@ -6,7 +6,8 @@ const User = require('./models/User');
 const Reliability = require('./models/Reliability');
 const Session = require('./models/Session');
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/studysync';
+const configuredURI = process.env.MONGODB_URI;
+const localURI = 'mongodb://127.0.0.1:27017/studysync';
 
 function generateSlots(activeIndices = []) {
   const grid = new Array(91).fill(false);
@@ -18,8 +19,27 @@ function generateSlots(activeIndices = []) {
 
 const seedData = async () => {
   try {
-    await mongoose.connect(MONGODB_URI);
-    console.log('[Seed] Connected to database. Clearing existing collections...');
+    let connected = false;
+
+    // Try configured / Atlas URI if valid
+    if (configuredURI && !configuredURI.includes('xxxxx')) {
+      try {
+        console.log('[Seed] Connecting to configured MongoDB URI...');
+        await mongoose.connect(configuredURI, { serverSelectionTimeoutMS: 5000 });
+        console.log('[Seed] Connected to Cloud / Configured MongoDB Atlas database!');
+        connected = true;
+      } catch (err) {
+        console.warn(`[Seed] Could not connect to configured URI (${err.message}). Trying local MongoDB...`);
+      }
+    }
+
+    // Fallback to local MongoDB
+    if (!connected) {
+      await mongoose.connect(localURI, { serverSelectionTimeoutMS: 5000 });
+      console.log('[Seed] Connected successfully to local MongoDB at mongodb://127.0.0.1:27017/studysync');
+    }
+
+    console.log('[Seed] Clearing existing collections and seeding data...');
 
     await User.deleteMany({});
     await Reliability.deleteMany({});

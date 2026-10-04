@@ -7,39 +7,36 @@ export default function CancelModal() {
   if (!isCancelModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="glass-panel p-6 max-w-md w-full rounded-2xl border border-red-500/30 shadow-2xl relative">
-        <div className="w-12 h-12 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-2xl mx-auto mb-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="bg-white border border-slate-200 p-6 max-w-md w-full rounded-2xl shadow-xl relative text-center">
+        <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto mb-3">
           <i className="fa-solid fa-triangle-exclamation"></i>
         </div>
-        <h3 className="font-bold text-lg text-white text-center mb-1">Cancel Study Session?</h3>
-        <p className="text-xs text-slate-400 text-center mb-4">
-          Session scheduled for today.
+        <h3 className="font-bold text-base text-slate-900 mb-1">Cancel Study Session?</h3>
+        <p className="text-xs text-slate-500 mb-4">
+          Canceling a scheduled session impacts your study buddy's reserved focus block.
         </p>
 
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3.5 space-y-2 text-xs mb-5">
-          <p className="font-bold text-red-300 flex items-center gap-1.5">
-            <i className="fa-solid fa-shield-xmark"></i> Anti-Ghosting Policy Enforced:
+        <div className="bg-rose-50/60 border border-rose-200 rounded-xl p-3.5 space-y-1.5 text-xs mb-5 text-left">
+          <p className="font-semibold text-rose-700 flex items-center gap-1.5">
+            <i className="fa-solid fa-shield-xmark"></i> Anti-Ghosting Policy
           </p>
-          <p className="text-slate-300 text-[11px] leading-relaxed">
-            Canceling with less than 2 hours notice triggers a{' '}
-            <strong className="text-red-400">-5 point Late Cancellation Penalty</strong> to compensate your partner's reserved time.
-          </p>
-          <p className="text-slate-400 text-[10px]">
-            (If you simply do not show up without canceling, a <strong>-15 point Ghosting penalty</strong> will apply).
+          <p className="text-slate-600 text-[11px] leading-relaxed">
+            Canceling with less than 2 hours notice applies a{' '}
+            <strong className="text-rose-600">-5 point Late Cancellation deduction</strong> to discourage sudden flaking.
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex gap-2.5">
           <button
             onClick={cancelSession}
-            className="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl transition text-xs shadow-lg shadow-red-500/30"
+            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-medium py-2.5 rounded-xl transition text-xs shadow-sm"
           >
             Confirm Cancel (-5 Pts)
           </button>
           <button
             onClick={closeCancelModal}
-            className="flex-1 bg-white/10 hover:bg-white/20 text-slate-300 font-semibold py-2.5 rounded-xl transition text-xs"
+            className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl transition text-xs"
           >
             Keep Session
           </button>

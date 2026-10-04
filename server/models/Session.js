@@ -22,6 +22,10 @@ const TaskSchema = new mongoose.Schema({
   isCustom: {
     type: Boolean,
     default: false
+  },
+  pointsAwarded: {
+    type: Number,
+    default: 0
   }
 });
 
@@ -75,8 +79,16 @@ const SessionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['scheduled', 'active', 'completed', 'cancelled'],
+      enum: ['scheduled', 'active', 'completed', 'cancelled', 'pending'],
       default: 'scheduled'
+    },
+    slot: {
+      type: String,
+      default: 'Upcoming Session'
+    },
+    note: {
+      type: String,
+      default: ''
     },
     checkins: [
       {
@@ -117,7 +129,13 @@ const SessionSchema = new mongoose.Schema(
         type: Boolean,
         default: false
       }
-    }
+    },
+    endVotes: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      }
+    ]
   },
   {
     timestamps: true

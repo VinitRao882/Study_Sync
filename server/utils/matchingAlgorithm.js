@@ -5,6 +5,7 @@
  */
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const BLOCKS = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const HOURS = ['9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM'];
 
 /**
@@ -19,15 +20,23 @@ function getMutualSlotsSummary(gridA = [], gridB = []) {
     }
   }
 
-  if (mutualIndices.length === 0) return 'No mutual slots this week';
+  if (mutualIndices.length === 0) return 'Flexible Schedule';
+
+  const isSimplified = minLen <= 28;
 
   // Format first 2-3 mutual slots
   const formatted = mutualIndices.slice(0, 2).map(idx => {
-    const hourIdx = Math.floor(idx / 7);
     const dayIdx = idx % 7;
     const day = DAYS[dayIdx] || 'Day';
-    const hour = HOURS[hourIdx] || 'Time';
-    return `${day} ${hour}`;
+    if (isSimplified) {
+      const blockIdx = Math.floor(idx / 7);
+      const block = BLOCKS[blockIdx] || 'Session';
+      return `${day} ${block}`;
+    } else {
+      const hourIdx = Math.floor(idx / 7);
+      const hour = HOURS[hourIdx] || 'Time';
+      return `${day} ${hour}`;
+    }
   });
 
   return formatted.join(', ') + (mutualIndices.length > 2 ? ` (+${mutualIndices.length - 2} more)` : '');
@@ -49,9 +58,13 @@ function calculateCompatibility(user, candidate) {
     }
   }
 
-  // Normalize: 8+ mutual hours = full 40 pts, proportional otherwise
-  let scheduleOverlapPts = Math.min(40, Math.round((overlapCount / 8) * 40));
-  if (scheduleOverlapPts < 10 && overlapCount > 0) scheduleOverlapPts = 15; // Baseline credit for any mutual overlap
+  const isSimplified = minLen <= 28;
+  const targetThreshold = isSimplified ? 3 : 8; // 3 mutual study blocks or 8 hours for full score
+
+  // Normalize: targetThreshold mutual blocks/hours = full 40 pts, proportional otherwise
+  let scheduleOverlapPts = Math.min(40, Math.round((overlapCount / targetThreshold) * 40));
+  if (scheduleOverlapPts < 15 && overlapCount > 0) scheduleOverlapPts = 20; // Baseline credit for any mutual overlap
+  if (overlapCount === 0) scheduleOverlapPts = 15; // Baseline minimum compatibility
 
   // 2. Goal Alignment (40% Weight - max 40 points)
   let goalPts = 20;
@@ -80,9 +93,20 @@ function calculateCompatibility(user, candidate) {
   const totalMatch = Math.min(100, scheduleOverlapPts + goalPts + stylePts);
 
   // Anti-Ghosting Quarantine Logic
-  const userReliabilityScore = user.reliability ? user.reliability.score : 70;
-  const candidateReliabilityScore = candidate.reliability ? candidate.reliability.score : 70;
-  const minAcceptedThreshold = Math.max(0, userReliabilityScore - 10);
+  const userReliabilityScore =
+    user.reliability && typeof user.reliability.score === 'number'
+      ? user.reliability.score
+      : (typeof user.score === 'number' ? user.score : 70);
+
+  const candidateReliabilityScore =
+    candidate.reliability && typeof candidate.reliability.score === 'number'
+      ? candidate.reliability.score
+      : (typeof candidate.score === 'number' ? candidate.score : 70);
+
+  // Anti-Ghosting Quarantine Logic:
+  // Bronze tier (< 60) represents true low reliability or flake history.
+  // Verified baseline students (70+ points) are trusted Silver/Gold/Diamond peers.
+  const minAcceptedThreshold = Math.min(60, Math.max(0, userReliabilityScore - 10));
   const isQuarantined = candidateReliabilityScore < minAcceptedThreshold;
 
   return {
