@@ -3,12 +3,19 @@ import { io } from 'socket.io-client';
 let socket = null;
 let currentRoomId = null;
 
+const resolveSocketUrl = () => {
+  const configured = import.meta.env.VITE_SOCKET_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  const isLocalHost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  return isLocalHost ? 'http://localhost:5000' : window.location.origin;
+};
+
 export const getSocket = () => {
   if (!socket) {
-    const serverUrl =
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? 'http://localhost:5000'
-        : window.location.origin;
+    const serverUrl = resolveSocketUrl();
 
     socket = io(serverUrl, {
       transports: ['websocket', 'polling'],

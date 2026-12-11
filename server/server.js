@@ -5,16 +5,50 @@ const cors = require('cors');
 const { Server } = require('socket.io');
 require('dotenv').config();
 
+const { getJwtSecret } = require('./utils/jwtConfig');
 const authRoutes = require('./routes/auth');
 const matchingRoutes = require('./routes/matching');
 const sessionRoutes = require('./routes/sessions');
 const reliabilityRoutes = require('./routes/reliability');
 
+// Validate required secrets before booting routes/server
+getJwtSecret();
+
+const isProduction = process.env.NODE_ENV === 'production';
+
+const parseAllowedOrigins = () => {
+  const devOrigins = isProduction ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  const envOrigins = (process.env.CLIENT_URL || '')
+    .split(',')
+    .map((url) => url.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  return new Set([...devOrigins, ...envOrigins]);
+};
+
+const allowedOrigins = parseAllowedOrigins();
+if (isProduction && allowedOrigins.size === 0) {
+  console.warn('[Server] Warning: CLIENT_URL is not set in production; browser cross-origin requests will be rejected by CORS.');
+}
+
+const corsOptions = {
+  origin(origin, callback) {
+    // Allow non-browser / same-origin requests with no Origin header (health checks, curl, server calls)
+    if (!origin) return callback(null, true);
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (allowedOrigins.has(normalizedOrigin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS origin not allowed: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
+};
+
 const app = express();
 const server = http.createServer(app);
 
 // Middlewares
-app.use(cors());
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // Routes
@@ -24,15 +58,17 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/reliability', reliabilityRoutes);
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'StudySync API', timestamp: new Date() });
+  res.json({
+    status: 'ok',
+    service: 'StudySync API',
+    dbState: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    timestamp: new Date()
+  });
 });
 
 // Configure Socket.io for Real-Time State Synchronization in Collaboration Rooms
 const io = new Server(server, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST', 'PATCH']
-  }
+  cors: corsOptions
 });
 
 app.set('io', io);
@@ -140,44 +176,66 @@ io.on('connection', (socket) => {
   });
 });
 
-// MongoDB Connection with Smart Auto-Fallback
+// MongoDB Connection (Production Atlas vs Local Development Fallback)
 const PORT = process.env.PORT || 5000;
-const configuredURI = process.env.MONGODB_URI;
 const localURI = 'mongodb://127.0.0.1:27017/studysync';
 
-async function startServer() {
-  let connected = false;
+const isPlaceholderUri = (uri) =>
+  !uri ||
+  uri.includes('xxxxx') ||
+  uri.includes('<username>') ||
+  uri.includes('<password>') ||
+  uri.includes('<cluster>');
 
-  // 1. Try Configured / Atlas URI if valid
-  if (configuredURI && !configuredURI.includes('xxxxx')) {
+async function connectDatabase() {
+  const configuredURI = process.env.MONGODB_URI && process.env.MONGODB_URI.trim();
+  const placeholder = isPlaceholderUri(configuredURI);
+
+  if (isProduction) {
+    if (placeholder) {
+      throw new Error('FATAL: Valid MONGODB_URI environment variable is required when NODE_ENV is production.');
+    }
+    console.log('[MongoDB] Connecting to production MongoDB URI...');
+    await mongoose.connect(configuredURI, { serverSelectionTimeoutMS: 10000 });
+    console.log('[MongoDB] Connected successfully to production MongoDB database.');
+    return true;
+  }
+
+  // Development: try configured Atlas/custom URI first, otherwise fall back to local MongoDB
+  if (!placeholder) {
     try {
       console.log('[MongoDB] Attempting connection to configured MongoDB URI...');
       await mongoose.connect(configuredURI, { serverSelectionTimeoutMS: 5000 });
-      console.log('[MongoDB] Connected successfully to Cloud / Configured MongoDB Atlas database!');
-      connected = true;
+      console.log('[MongoDB] Connected successfully to Cloud / Configured MongoDB database!');
+      return true;
     } catch (err) {
       console.warn(`[MongoDB] Could not connect to configured URI (${err.message}). Falling back to local MongoDB...`);
     }
-  } else if (configuredURI && configuredURI.includes('xxxxx')) {
-    console.warn("[MongoDB] Notice: MONGODB_URI in server/.env has placeholder 'xxxxx'. Falling back to local MongoDB server...");
+  } else if (configuredURI) {
+    console.warn('[MongoDB] Notice: MONGODB_URI in server/.env uses a placeholder. Falling back to local MongoDB server...');
   }
 
-  // 2. Fallback to Local MongoDB Server if not connected
-  if (!connected) {
-    try {
-      await mongoose.connect(localURI, { serverSelectionTimeoutMS: 5000 });
-      console.log('[MongoDB] Connected successfully to local StudySync database at mongodb://127.0.0.1:27017/studysync');
-      connected = true;
-    } catch (err) {
-      console.error('[MongoDB] Local database connection failed:', err.message);
-    }
+  try {
+    await mongoose.connect(localURI, { serverSelectionTimeoutMS: 5000 });
+    console.log('[MongoDB] Connected successfully to local StudySync database at mongodb://127.0.0.1:27017/studysync');
+    return true;
+  } catch (err) {
+    console.error('[MongoDB] Local database connection failed:', err.message);
+    return false;
   }
+}
+
+async function startServer() {
+  const connected = await connectDatabase();
 
   server.listen(PORT, () => {
     console.log(`[Server] StudySync API running on port ${PORT} (${connected ? 'Database Connected' : 'Offline Mode'})`);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('[Server] Startup failed:', err.message);
+  process.exit(1);
+});
 
 module.exports = { app, server, io };

@@ -17,7 +17,12 @@ client/node_modules/.vite/
 .env
 .env.local
 .env.*.local
+.env.production
 server/.env
+client/.env
+!.env.example
+!server/.env.example
+!client/.env.example
 
 # Logs & Debug
 npm-debug.log*

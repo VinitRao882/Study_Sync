@@ -5,8 +5,9 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Reliability = require('../models/Reliability');
 const auth = require('../middleware/auth');
+const { getJwtSecret } = require('../utils/jwtConfig');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'studysync_secret_key_super_secure_jwt_2026';
+const JWT_SECRET = getJwtSecret();
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {

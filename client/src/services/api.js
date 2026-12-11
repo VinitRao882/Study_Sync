@@ -1,7 +1,15 @@
 import axios from 'axios';
 
+const resolveApiBaseUrl = () => {
+  const raw = import.meta.env.VITE_API_URL?.trim();
+  if (!raw) return '/api';
+  const normalized = raw.replace(/\/+$/, '');
+  if (!normalized) return '/api';
+  return normalized.endsWith('/api') ? normalized : `${normalized}/api`;
+};
+
 const api = axios.create({
-  baseURL: '/api'
+  baseURL: resolveApiBaseUrl()
 });
 
 // Intercept requests to attach JWT Token

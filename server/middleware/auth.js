@@ -1,5 +1,8 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { getJwtSecret } = require('../utils/jwtConfig');
+
+const JWT_SECRET = getJwtSecret();
 
 const auth = async (req, res, next) => {
   try {
@@ -9,7 +12,7 @@ const auth = async (req, res, next) => {
     }
 
     const token = authHeader.replace('Bearer ', '');
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'studysync_secret_key_super_secure_jwt_2026');
+    const decoded = jwt.verify(token, JWT_SECRET);
 
     const user = await User.findById(decoded.id).populate('reliability');
     if (!user) {
